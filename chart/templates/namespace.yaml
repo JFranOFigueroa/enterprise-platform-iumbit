@@ -1,0 +1,13 @@
+{{- if .Values.namespace.create }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace.name | default .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+    app.kubernetes.io/name: {{ include "iumbit.name" . }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    platform.enterprise/managed-by: app-repo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+{{- end }}

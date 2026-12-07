@@ -1,0 +1,30 @@
+name: validate
+
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.3
+      - name: Lint chart
+        run: helm lint chart
+      - name: Render every environment
+        run: |
+          set -euo pipefail
+          for env in dev qa prod; do
+            echo "rendering ${env}"
+            helm template iumbit chart \
+              -n "apps-iumbit-${env}" \
+              -f "environments/${env}/values.yaml" \
+              > "/tmp/iumbit-${env}.yaml"
+          done

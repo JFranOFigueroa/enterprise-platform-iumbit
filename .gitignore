@@ -1,0 +1,9 @@
+# Secrets and local overrides
+*.env
+.env*
+!*.env.example
+**/app_vars/
+**/values-*-secrets.yaml
+**/*.kubeconfig
+tmp/
+.DS_Store

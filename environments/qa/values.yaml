@@ -1,0 +1,63 @@
+global:
+  environment: qa
+postgresql:
+  primary:
+    persistence:
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+backend:
+  replicas: 2
+  hpa:
+    enabled: false
+frontend:
+  replicas: 2
+  hpa:
+    enabled: false
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+  - host: iumbit-qa.local
+    paths:
+    - path: /
+      pathType: Prefix
+      serviceName: frontend
+      servicePort: 8080
+    - path: /api
+      pathType: Prefix
+      serviceName: backend
+      servicePort: 8080
+liquibase:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+namespace:
+  create: true
+  name: apps-iumbit-qa
+quota:
+  enabled: true
+  hard:
+    requests.cpu: '4'
+    requests.memory: 8Gi
+    limits.cpu: '6'
+    limits.memory: 12Gi
+    pods: '30'
+    persistentvolumeclaims: '6'
+  limitRange:
+    enabled: true
+    defaultRequest:
+      cpu: 100m
+      memory: 128Mi
+    default:
+      cpu: '1'
+      memory: 1Gi
+    max:
+      cpu: '4'
+      memory: 8Gi

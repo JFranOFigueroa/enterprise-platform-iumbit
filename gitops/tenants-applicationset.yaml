@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+  name: iumbit-tenants
+  namespace: gitops
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/JFranOFigueroa/enterprise-platform-tenants.git
+        revision: main
+        requeueAfterSeconds: 30
+        directories:
+          - path: tenants/*
+  template:
+    metadata:
+      name: "tenant-{{ .path.basename }}"
+      labels:
+        app.kubernetes.io/part-of: enterprise-apps
+        app.kubernetes.io/name: iumbit
+        app.kubernetes.io/type: tenant
+        tenant: "{{ .path.basename }}"
+    spec:
+      project: enterprise-apps
+      sources:
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+          targetRevision: main
+          path: chart
+          helm:
+            releaseName: "{{ .path.basename }}-iumbit"
+            valueFiles:
+              - $values/tenants/{{ .path.basename }}/values.yaml
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-tenants.git
+          targetRevision: main
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "tenant-{{ .path.basename }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 10
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 10m
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - TimeoutSeconds=900

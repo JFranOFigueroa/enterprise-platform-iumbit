@@ -1,0 +1,16 @@
+{{- if .Values.quota.enabled }}
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: {{ include "iumbit.fullname" . }}-quota
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+    app.kubernetes.io/name: {{ include "iumbit.name" . }}
+    platform.enterprise/managed-by: app-repo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  hard:
+    {{- toYaml .Values.quota.hard | nindent 4 }}
+{{- end }}

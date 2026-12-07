@@ -1,0 +1,22 @@
+{{- if and .Values.quota.enabled .Values.quota.limitRange.enabled }}
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: {{ include "iumbit.fullname" . }}-limits
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+    app.kubernetes.io/name: {{ include "iumbit.name" . }}
+    platform.enterprise/managed-by: app-repo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        {{- toYaml .Values.quota.limitRange.defaultRequest | nindent 8 }}
+      default:
+        {{- toYaml .Values.quota.limitRange.default | nindent 8 }}
+      max:
+        {{- toYaml .Values.quota.limitRange.max | nindent 8 }}
+{{- end }}

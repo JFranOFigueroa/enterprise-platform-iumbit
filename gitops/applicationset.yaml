@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+  name: iumbit
+  namespace: gitops
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: qa
+          - env: prod
+  template:
+    metadata:
+      name: "iumbit-{{ .env }}"
+      labels:
+        app.kubernetes.io/part-of: enterprise-apps
+        app.kubernetes.io/name: iumbit
+        app.kubernetes.io/component: application
+        platform.enterprise/environment: "{{ .env }}"
+    spec:
+      project: enterprise-apps
+      source:
+        repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+        targetRevision: main
+        path: chart
+        helm:
+          releaseName: iumbit
+          valueFiles:
+            - environments/{{ .env }}/values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "apps-iumbit-{{ .env }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 10
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 10m
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - TimeoutSeconds=900
