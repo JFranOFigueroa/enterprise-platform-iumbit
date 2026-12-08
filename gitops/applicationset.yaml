@@ -24,14 +24,17 @@ spec:
         platform.enterprise/environment: "{{ .env }}"
     spec:
       project: enterprise-apps
-      source:
-        repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-        targetRevision: main
-        path: chart
-        helm:
-          releaseName: iumbit
-          valueFiles:
-            - environments/{{ .env }}/values.yaml
+      sources:
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+          targetRevision: main
+          ref: values
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+          targetRevision: main
+          path: chart
+          helm:
+            releaseName: iumbit
+            valueFiles:
+              - $values/environments/{{ .env }}/values.yaml
       destination:
         server: https://kubernetes.default.svc
         namespace: "apps-iumbit-{{ .env }}"
