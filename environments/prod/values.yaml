@@ -8,131 +8,131 @@ namespace:
 quota:
   enabled: true
   hard:
-    requests.cpu: "12"
-    requests.memory: 24Gi
-    limits.cpu: "20"
-    limits.memory: 40Gi
-    pods: "80"
-    persistentvolumeclaims: "16"
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.cpu: "8"
+    limits.memory: 8Gi
+    pods: "30"
+    persistentvolumeclaims: "6"
   limitRange:
     enabled: true
     defaultRequest:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 50m
+      memory: 64Mi
     default:
-      cpu: "1"
-      memory: 1Gi
+      cpu: 500m
+      memory: 512Mi
     max:
-      cpu: "8"
-      memory: 16Gi
+      cpu: "2"
+      memory: 2Gi
 
 postgresql:
-  persistence:
-    size: 20Gi
-    storageClassName: local-path
-  resources:
-    requests:
-      cpu: "1"
-      memory: 2Gi
-    limits:
-      cpu: "2"
-      memory: 4Gi
-
-kafka:
   persistence:
     size: 10Gi
     storageClassName: local-path
   resources:
     requests:
-      cpu: "1"
-      memory: 2Gi
+      cpu: 200m
+      memory: 384Mi
     limits:
-      cpu: "2"
-      memory: 4Gi
+      cpu: "1"
+      memory: 1Gi
+
+kafka:
+  persistence:
+    size: 5Gi
+    storageClassName: local-path
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
 
 iamAuth:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 100m
+      memory: 256Mi
     limits:
-      cpu: "2"
-      memory: 2Gi
+      cpu: 500m
+      memory: 512Mi
 
 backendCore:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: "1"
-      memory: 2Gi
+      cpu: 200m
+      memory: 384Mi
     limits:
-      cpu: "2"
-      memory: 4Gi
+      cpu: "1"
+      memory: 1Gi
 
 backendCheckit:
   replicas: 1
   evidence:
     persistence:
-      size: 10Gi
+      size: 5Gi
       storageClassName: local-path
   resources:
     requests:
-      cpu: "1"
-      memory: 2Gi
+      cpu: 200m
+      memory: 384Mi
     limits:
-      cpu: "2"
-      memory: 4Gi
+      cpu: "1"
+      memory: 1Gi
 
 apiGateway:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 100m
+      memory: 192Mi
     limits:
-      cpu: "2"
-      memory: 2Gi
+      cpu: 500m
+      memory: 512Mi
 
 shellWeb:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
 
 mfCoreWeb:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
 
 mfCheckitWeb:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
 
 edgeProxy:
-  replicas: 2
+  replicas: 1
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      cpu: 500m
-      memory: 512Mi
+      cpu: 200m
+      memory: 256Mi
 
 ingress:
   enabled: true
