@@ -1,85 +1,88 @@
+{{- if .Values.postgresql.enabled }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "iumbit.fullname" . }}-postgresql
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "postgres") }}
+  namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "iumbit.labels" . | nindent 4 }}
-    app.kubernetes.io/component: postgresql
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "postgres") | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  serviceName: {{ include "iumbit.fullname" . }}-postgresql
+  serviceName: {{ include "iumbit.componentName" (dict "root" . "component" "postgres-headless") }}
   replicas: 1
+  podManagementPolicy: OrderedReady
   selector:
     matchLabels:
-      {{- include "iumbit.selectorLabels" . | nindent 6 }}
-      app.kubernetes.io/component: postgresql
+      {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "postgres") | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "iumbit.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/component: postgresql
+        {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "postgres") | nindent 8 }}
     spec:
-      {{- with .Values.postgresql.securityContext }}
       securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- toYaml .Values.postgresql.securityContext | nindent 8 }}
       containers:
-        - name: postgresql
+        - name: postgres
           image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
           ports:
             - name: postgres
               containerPort: 5432
           env:
-            - name: POSTGRES_DB
-              value: {{ .Values.postgresql.auth.database | quote }}
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "iumbit.fullname" . }}-secrets
+                  name: {{ include "iumbit.secretName" . }}
                   key: DB_USERNAME
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "iumbit.fullname" . }}-secrets
+                  name: {{ include "iumbit.secretName" . }}
                   key: DB_PASSWORD
+            - name: POSTGRES_DB
+              value: {{ .Values.postgresql.auth.database | quote }}
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
           resources:
-            {{- toYaml .Values.postgresql.primary.resources | nindent 12 }}
+            {{- toYaml .Values.postgresql.resources | nindent 12 }}
           startupProbe:
             tcpSocket:
-              port: 5432
-            failureThreshold: 60
-            periodSeconds: 10
+              port: postgres
+            failureThreshold: {{ .Values.postgresql.probes.startup.failureThreshold }}
+            periodSeconds: {{ .Values.postgresql.probes.startup.periodSeconds }}
             timeoutSeconds: 5
           readinessProbe:
             tcpSocket:
-              port: 5432
-            periodSeconds: 5
-            failureThreshold: 3
+              port: postgres
+            periodSeconds: {{ .Values.postgresql.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.postgresql.probes.readiness.failureThreshold }}
             timeoutSeconds: 5
           livenessProbe:
             tcpSocket:
-              port: 5432
-            periodSeconds: 15
-            failureThreshold: 3
+              port: postgres
+            periodSeconds: {{ .Values.postgresql.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.postgresql.probes.liveness.failureThreshold }}
             timeoutSeconds: 5
-      volumes: []
-  {{- if .Values.postgresql.primary.persistence.enabled }}
+      {{- if not .Values.postgresql.persistence.enabled }}
+      volumes:
+        - name: data
+          emptyDir: {}
+      {{- end }}
+  {{- if .Values.postgresql.persistence.enabled }}
   volumeClaimTemplates:
     - metadata:
         name: data
       spec:
         accessModes: ["ReadWriteOnce"]
-        {{- if .Values.postgresql.primary.persistence.storageClassName }}
-        storageClassName: {{ .Values.postgresql.primary.persistence.storageClassName }}
+        {{- if .Values.postgresql.persistence.storageClassName }}
+        storageClassName: {{ .Values.postgresql.persistence.storageClassName }}
         {{- end }}
         resources:
           requests:
-            storage: {{ .Values.postgresql.primary.persistence.size }}
+            storage: {{ .Values.postgresql.persistence.size }}
   {{- end }}
+{{- end }}

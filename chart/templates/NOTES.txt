@@ -1,6 +1,7 @@
 Enterprise Platform - IUMBIT deployed!
 
 Environment: {{ .Values.global.environment }}
+Namespace: {{ .Release.Namespace }}
 
 Access:
 {{- if .Values.ingress.enabled }}
@@ -8,10 +9,37 @@ Access:
   http{{ if $.Values.ingress.tls }}s{{ end }}://{{ .host }}
 {{- end }}
 {{- else }}
-  kubectl port-forward svc/{{ include "iumbit.fullname" . }}-frontend {{ .Values.frontend.port }}:{{ .Values.frontend.port }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "iumbit.componentName" (dict "root" . "component" "edge") }} {{ .Values.edgeProxy.port }}:{{ .Values.edgeProxy.port }}
 {{- end }}
 
 Components:
-  - PostgreSQL: {{ include "iumbit.fullname" . }}-postgresql
-  - Backend: {{ include "iumbit.fullname" . }}-backend
-  - Frontend: {{ include "iumbit.fullname" . }}-frontend
+{{- if .Values.postgresql.enabled }}
+  - PostgreSQL: {{ include "iumbit.componentName" (dict "root" . "component" "postgres") }}
+{{- end }}
+{{- if .Values.kafka.enabled }}
+  - Kafka: {{ include "iumbit.componentName" (dict "root" . "component" "kafka") }}
+{{- end }}
+{{- if .Values.iamAuth.enabled }}
+  - IAM Auth: {{ include "iumbit.componentName" (dict "root" . "component" "iam-auth") }}
+{{- end }}
+{{- if .Values.backendCore.enabled }}
+  - Backend Core: {{ include "iumbit.componentName" (dict "root" . "component" "backend-core") }}
+{{- end }}
+{{- if .Values.backendCheckit.enabled }}
+  - Backend Checkit: {{ include "iumbit.componentName" (dict "root" . "component" "backend-checkit") }}
+{{- end }}
+{{- if .Values.apiGateway.enabled }}
+  - API Gateway: {{ include "iumbit.componentName" (dict "root" . "component" "api-gateway") }}
+{{- end }}
+{{- if .Values.shellWeb.enabled }}
+  - Shell Web: {{ include "iumbit.componentName" (dict "root" . "component" "shell-web") }}
+{{- end }}
+{{- if .Values.mfCoreWeb.enabled }}
+  - MF Core Web: {{ include "iumbit.componentName" (dict "root" . "component" "mf-core-web") }}
+{{- end }}
+{{- if .Values.mfCheckitWeb.enabled }}
+  - MF Checkit Web: {{ include "iumbit.componentName" (dict "root" . "component" "mf-checkit-web") }}
+{{- end }}
+{{- if .Values.edgeProxy.enabled }}
+  - Edge Proxy: {{ include "iumbit.componentName" (dict "root" . "component" "edge") }}
+{{- end }}

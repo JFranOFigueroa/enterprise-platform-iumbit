@@ -30,9 +30,32 @@ helm.sh/chart: {{ include "iumbit.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/part-of: {{ .Values.global.partOf | default "enterprise-apps" }}
 {{- end }}
 
 {{- define "iumbit.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "iumbit.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "iumbit.componentName" -}}
+{{- printf "%s-%s" (include "iumbit.fullname" .root) .component | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "iumbit.configName" -}}
+{{- printf "%s-%s-config" (include "iumbit.fullname" .root) .component | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "iumbit.secretName" -}}
+{{- printf "%s-secrets" (include "iumbit.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{- define "iumbit.componentLabels" -}}
+{{ include "iumbit.labels" .root }}
+app.kubernetes.io/component: {{ .component }}
+{{- end }}
+
+{{- define "iumbit.componentSelectorLabels" -}}
+{{ include "iumbit.selectorLabels" .root }}
+app.kubernetes.io/component: {{ .component }}
 {{- end }}

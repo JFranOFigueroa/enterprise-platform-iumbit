@@ -12,8 +12,17 @@ spec:
     - list:
         elements:
           - env: dev
+            revision: dev
+            namespace: apps-iumbit-dev
+            automated: true
           - env: qa
+            revision: qa
+            namespace: apps-iumbit-qa
+            automated: false
           - env: prod
+            revision: main
+            namespace: apps-iumbit-prod
+            automated: false
   template:
     metadata:
       name: "iumbit-{{ .env }}"
@@ -26,10 +35,10 @@ spec:
       project: enterprise-apps
       sources:
         - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: main
+          targetRevision: "{{ .revision }}"
           ref: values
         - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: main
+          targetRevision: "{{ .revision }}"
           path: chart
           helm:
             releaseName: iumbit
@@ -37,11 +46,13 @@ spec:
               - $values/environments/{{ .env }}/values.yaml
       destination:
         server: https://kubernetes.default.svc
-        namespace: "apps-iumbit-{{ .env }}"
+        namespace: "{{ .namespace }}"
       syncPolicy:
+        {{- if .automated }}
         automated:
           prune: true
           selfHeal: true
+        {{- end }}
         retry:
           limit: 10
           backoff:

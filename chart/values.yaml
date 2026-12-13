@@ -1,13 +1,61 @@
 global:
   environment: dev
+  partOf: enterprise-apps
+
+nameOverride: ""
+fullnameOverride: ""
+
+namespace:
+  create: true
+  name: apps-iumbit-dev
+
+quota:
+  enabled: true
+  hard:
+    requests.cpu: "6"
+    requests.memory: 12Gi
+    limits.cpu: "10"
+    limits.memory: 20Gi
+    pods: "50"
+    persistentvolumeclaims: "10"
+  limitRange:
+    enabled: true
+    defaultRequest:
+      cpu: 50m
+      memory: 64Mi
+    default:
+      cpu: 500m
+      memory: 512Mi
+    max:
+      cpu: "4"
+      memory: 8Gi
+
 postgresql:
   enabled: true
   image:
     repository: postgres
-    tag: 18.0-trixie
+    tag: "18"
+    pullPolicy: IfNotPresent
   auth:
-    postgresPassword: postgres
-    database: iumbit
+    username: postgres
+    database: postgres
+    databases:
+      - iumbit_auth
+      - iumbit_core
+      - iumbit_checkit
+  service:
+    port: 5432
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClassName: local-path
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
   securityContext:
     appArmorProfile:
       type: Unconfined
@@ -16,107 +64,362 @@ postgresql:
     runAsGroup: 999
     fsGroup: 999
     fsGroupChangePolicy: OnRootMismatch
-  primary:
-    persistence:
-      enabled: true
-      size: 10Gi
+  probes:
+    startup:
+      failureThreshold: 60
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+kafka:
+  enabled: true
+  image:
+    repository: apache/kafka
+    tag: "3.8.0"
+    pullPolicy: IfNotPresent
+  service:
+    port: 29092
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClassName: local-path
+  podSecurityContext:
+    fsGroup: 1000
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 10
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+liquibase:
+  auth:
+    enabled: true
+    database: iumbit_auth
+    changelogFile: db.changelog-master.yaml
+    searchPath: /liquibase/changelog
+    image:
+      repository: nitesoftmx/iumbit-liquibase-auth
+      tag: v1.0.0-dev.1
+      pullPolicy: IfNotPresent
     resources:
       requests:
-        cpu: 250m
-        memory: 512Mi
+        cpu: 50m
+        memory: 96Mi
       limits:
-        cpu: '1'
-        memory: 1Gi
-backend:
+        cpu: 250m
+        memory: 256Mi
+  core:
+    enabled: true
+    database: iumbit_core
+    changelogFile: db.changelog-master.yaml
+    searchPath: /liquibase/changelog
+    image:
+      repository: nitesoftmx/iumbit-liquibase-core
+      tag: v1.0.0-dev.1
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 50m
+        memory: 96Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+  checkit:
+    enabled: true
+    database: iumbit_checkit
+    changelogFile: db.changelog-master.yaml
+    searchPath: /liquibase/changelog
+    image:
+      repository: nitesoftmx/iumbit-liquibase-checkit
+      tag: v1.0.0-dev.1
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 50m
+        memory: 96Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+
+iamAuth:
   enabled: true
   image:
-    repository: nitesoftmx/iumbit-wildfly-app
-    tag: v1.0.0-dev.16
-  port: 8080
+    repository: nitesoftmx/iumbit-iam-auth
+    tag: v0.0.3
+    pullPolicy: IfNotPresent
   replicas: 1
+  port: 8080
   resources:
     requests:
-      cpu: 500m
+      cpu: 250m
       memory: 512Mi
     limits:
-      cpu: '1'
+      cpu: "1"
       memory: 1Gi
-  hpa:
-    enabled: false
-frontend:
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 10
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+backendCore:
   enabled: true
   image:
-    repository: nitesoftmx/iumbit-nginx-web
-    tag: v1.0.0-dev.3
-  port: 8080
+    repository: nitesoftmx/iumbit-backend-core
+    tag: v0.0.3
+    pullPolicy: IfNotPresent
   replicas: 1
-  vueAppApiUrl: /api/v1/
-  vueCliTest: 'true'
-  vueAppGoogleClientId: CHANGE_ME
-  vueAppMicrosoftClientId: CHANGE_ME
-  vueAppMicrosoftTenantId: common
+  port: 8080
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
       cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 10
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+backendCheckit:
+  enabled: true
+  image:
+    repository: nitesoftmx/iumbit-backend-checkit
+    tag: v0.0.2
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  evidence:
+    mountPath: /data/evidences
+    persistence:
+      enabled: true
+      size: 5Gi
+      storageClassName: local-path
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 10
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+apiGateway:
+  enabled: true
+  image:
+    repository: nitesoftmx/iumbit-api-gateway
+    tag: v0.0.1
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 10
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+shellWeb:
+  enabled: true
+  image:
+    repository: nitesoftmx/iumbit-shell-web
+    tag: v1.0.0-dev.1
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
       memory: 256Mi
-  hpa:
-    enabled: false
-secrets:
-  sealed: false
-  dbUsername: CHANGE_ME
-  dbPassword: CHANGE_ME
-  jwtSecretKey: CHANGE_ME
-  googleClientId: CHANGE_ME
-  googleClientSecret: CHANGE_ME
-  microsoftClientId: CHANGE_ME
-  microsoftTenantId: CHANGE_ME
-  mailUsername: CHANGE_ME
-  mailPassword: CHANGE_ME
-config:
-  serverPort: '8080'
-  dbUrl: ''
-  checkitFrontRegisterView: http://192.168.0.101:8080/register
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 5
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+mfCoreWeb:
+  enabled: true
+  image:
+    repository: nitesoftmx/iumbit-mf-core-web
+    tag: v1.0.0-dev.1
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 5
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+mfCheckitWeb:
+  enabled: true
+  image:
+    repository: nitesoftmx/iumbit-mf-checkit-web
+    tag: v1.0.0-dev.1
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 5
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
+edgeProxy:
+  enabled: true
+  image:
+    repository: nginx
+    tag: "1.29-alpine"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  probes:
+    startup:
+      failureThreshold: 30
+      periodSeconds: 5
+    readiness:
+      periodSeconds: 5
+      failureThreshold: 3
+    liveness:
+      periodSeconds: 15
+      failureThreshold: 3
+
 ingress:
   enabled: true
   className: nginx
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
   hosts:
-  - host: iumbit.local
-    paths:
-    - path: /
-      pathType: Prefix
-      serviceName: frontend
-      servicePort: 8080
-    - path: /api
-      pathType: Prefix
-      serviceName: backend
-      servicePort: 8080
+    - host: iumbit-dev.local
+      paths:
+        - path: /
+          pathType: Prefix
   tls: []
-liquibase:
-  enabled: true
-  image:
-    repository: nitesoftmx/iumbit-liquibase
-    tag: v0.0.1-dev.1
-  changelogFile: changelog-master.yaml
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 250m
-      memory: 256Mi
-namespace:
-  create: false
-  name: ''
-quota:
-  enabled: false
-  hard: {}
-  limitRange:
-    enabled: false
-    defaultRequest: {}
-    default: {}
-    max: {}
+
+secrets:
+  sealed: false
+  dbUsername: postgres
+  dbPassword: postgres
+  jwtSecretKey: dev-jwt-secret-change-me
+  internalApiKey: dev-internal-api-key-change-me
+  terminalSecretKey: dev-terminal-secret-change-me
+  googleClientId: ""
+  googleClientSecret: ""
+  microsoftClientId: ""
+  microsoftTenantId: common
+  mailUsername: ""
+  mailPassword: ""
+  encryptedData: {}
+
+config:
+  frontendUrl: http://iumbit-dev.local
+  corsAllowedOrigins: http://iumbit-dev.local
+  checkitFrontRegisterView: http://iumbit-dev.local/register
+  mailHost: smtp.gmail.com
+  mailPort: "587"
+  jwtExpiration: "86400000"
+  coreConnectTimeoutMs: "3000"
+  coreReadTimeoutMs: "5000"
+  gatewayConnectTimeoutMs: "5000"
+  gatewayResponseTimeoutS: 60s
+  attendanceJobsEnabled: "true"
+  scheduleRotationJobEnabled: "true"
+  rbacCacheTtlSeconds: "180"
+  evidenceMaxFileSize: 5MB
+  evidenceMaxRequestSize: 6MB
+  evidenceMaxBytes: "5242880"
+  frontend:
+    viteApiBaseUrl: http://iumbit-dev.local/api/v1
+    viteMfCoreUrl: http://iumbit-dev.local/core/assets/remoteEntry.js
+    viteMfCheckitUrl: http://iumbit-dev.local/checkit/assets/remoteEntry.js
+    viteUseFederation: "true"
+    viteGoogleClientId: ""
+    viteMicrosoftClientId: ""
+    viteMicrosoftTenantId: common

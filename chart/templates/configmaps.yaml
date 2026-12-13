@@ -1,0 +1,210 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "iam-auth") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "iam-auth") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVER_PORT: {{ .Values.iamAuth.port | quote }}
+  DB_HOST: {{ include "iumbit.componentName" (dict "root" . "component" "postgres") | quote }}
+  DB_PORT: {{ .Values.postgresql.service.port | quote }}
+  DB_NAME: "iumbit_auth"
+  DB_URL: {{ printf "jdbc:postgresql://%s:%v/iumbit_auth" (include "iumbit.componentName" (dict "root" . "component" "postgres")) .Values.postgresql.service.port | quote }}
+  JWT_EXPIRATION: {{ .Values.config.jwtExpiration | quote }}
+  CORE_BASE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "backend-core")) .Values.backendCore.port | quote }}
+  CORE_CONNECT_TIMEOUT_MS: {{ .Values.config.coreConnectTimeoutMs | quote }}
+  CORE_READ_TIMEOUT_MS: {{ .Values.config.coreReadTimeoutMs | quote }}
+  MAIL_HOST: {{ .Values.config.mailHost | quote }}
+  MAIL_PORT: {{ .Values.config.mailPort | quote }}
+  FRONTEND_URL: {{ .Values.config.frontendUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "backend-core") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-core") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVER_PORT: {{ .Values.backendCore.port | quote }}
+  DB_HOST: {{ include "iumbit.componentName" (dict "root" . "component" "postgres") | quote }}
+  DB_PORT: {{ .Values.postgresql.service.port | quote }}
+  DB_NAME: "iumbit_core"
+  DB_URL: {{ printf "jdbc:postgresql://%s:%v/iumbit_core" (include "iumbit.componentName" (dict "root" . "component" "postgres")) .Values.postgresql.service.port | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ printf "%s:%v" (include "iumbit.componentName" (dict "root" . "component" "kafka")) .Values.kafka.service.port | quote }}
+  CHECKIT_FRONT_REGISTER_VIEW: {{ .Values.config.checkitFrontRegisterView | quote }}
+  CHECKIT_BASE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "backend-checkit")) .Values.backendCheckit.port | quote }}
+  MAIL_HOST: {{ .Values.config.mailHost | quote }}
+  MAIL_PORT: {{ .Values.config.mailPort | quote }}
+  FRONTEND_URL: {{ .Values.config.frontendUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "backend-checkit") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-checkit") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVER_PORT: {{ .Values.backendCheckit.port | quote }}
+  DB_HOST: {{ include "iumbit.componentName" (dict "root" . "component" "postgres") | quote }}
+  DB_PORT: {{ .Values.postgresql.service.port | quote }}
+  DB_NAME: "iumbit_checkit"
+  DB_URL: {{ printf "jdbc:postgresql://%s:%v/iumbit_checkit" (include "iumbit.componentName" (dict "root" . "component" "postgres")) .Values.postgresql.service.port | quote }}
+  CORE_BASE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "backend-core")) .Values.backendCore.port | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ printf "%s:%v" (include "iumbit.componentName" (dict "root" . "component" "kafka")) .Values.kafka.service.port | quote }}
+  ATTENDANCE_JOBS_ENABLED: {{ .Values.config.attendanceJobsEnabled | quote }}
+  SCHEDULE_ROTATION_JOB_ENABLED: {{ .Values.config.scheduleRotationJobEnabled | quote }}
+  EVIDENCE_STORAGE_PATH: {{ .Values.backendCheckit.evidence.mountPath | quote }}
+  RBAC_CACHE_TTL_SECONDS: {{ .Values.config.rbacCacheTtlSeconds | quote }}
+  EVIDENCE_MAX_FILE_SIZE: {{ .Values.config.evidenceMaxFileSize | quote }}
+  EVIDENCE_MAX_REQUEST_SIZE: {{ .Values.config.evidenceMaxRequestSize | quote }}
+  EVIDENCE_MAX_BYTES: {{ .Values.config.evidenceMaxBytes | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "api-gateway") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "api-gateway") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVER_PORT: {{ .Values.apiGateway.port | quote }}
+  AUTH_SERVICE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "iam-auth")) .Values.iamAuth.port | quote }}
+  CORE_SERVICE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "backend-core")) .Values.backendCore.port | quote }}
+  CHECKIT_SERVICE_URL: {{ printf "http://%s:%v" (include "iumbit.componentName" (dict "root" . "component" "backend-checkit")) .Values.backendCheckit.port | quote }}
+  CORS_ALLOWED_ORIGINS: {{ .Values.config.corsAllowedOrigins | quote }}
+  GATEWAY_CONNECT_TIMEOUT_MS: {{ .Values.config.gatewayConnectTimeoutMs | quote }}
+  GATEWAY_RESPONSE_TIMEOUT_S: {{ .Values.config.gatewayResponseTimeoutS | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "shell-web") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "shell-web") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVICE_NAME: "shell-web"
+  VITE_API_BASE_URL: {{ .Values.config.frontend.viteApiBaseUrl | quote }}
+  VITE_MF_CORE_URL: {{ .Values.config.frontend.viteMfCoreUrl | quote }}
+  VITE_MF_CHECKIT_URL: {{ .Values.config.frontend.viteMfCheckitUrl | quote }}
+  VITE_USE_FEDERATION: {{ .Values.config.frontend.viteUseFederation | quote }}
+  VITE_GOOGLE_CLIENT_ID: {{ .Values.config.frontend.viteGoogleClientId | quote }}
+  VITE_MICROSOFT_CLIENT_ID: {{ .Values.config.frontend.viteMicrosoftClientId | quote }}
+  VITE_MICROSOFT_TENANT_ID: {{ .Values.config.frontend.viteMicrosoftTenantId | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "mf-core-web") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "mf-core-web") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVICE_NAME: "mf-core-web"
+  BASE_PATH: "/core/"
+  VITE_API_BASE_URL: {{ .Values.config.frontend.viteApiBaseUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "mf-checkit-web") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "mf-checkit-web") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  SERVICE_NAME: "mf-checkit-web"
+  BASE_PATH: "/checkit/"
+  VITE_API_BASE_URL: {{ .Values.config.frontend.viteApiBaseUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "iumbit.configName" (dict "root" . "component" "edge") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "edge") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  default.conf: |
+    upstream shell_upstream {
+        server {{ include "iumbit.componentName" (dict "root" . "component" "shell-web") }}:{{ .Values.shellWeb.port }};
+    }
+
+    upstream core_upstream {
+        server {{ include "iumbit.componentName" (dict "root" . "component" "mf-core-web") }}:{{ .Values.mfCoreWeb.port }};
+    }
+
+    upstream checkit_upstream {
+        server {{ include "iumbit.componentName" (dict "root" . "component" "mf-checkit-web") }}:{{ .Values.mfCheckitWeb.port }};
+    }
+
+    upstream gateway_upstream {
+        server {{ include "iumbit.componentName" (dict "root" . "component" "api-gateway") }}:{{ .Values.apiGateway.port }};
+    }
+
+    server {
+        listen {{ .Values.edgeProxy.port }};
+        server_name _;
+        client_max_body_size 20m;
+
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        location = /nginx-health {
+            access_log off;
+            return 200 "ok\n";
+        }
+
+        location = /core {
+            return 301 /core/;
+        }
+
+        location = /checkit {
+            return 301 /checkit/;
+        }
+
+        location /api/ {
+            proxy_pass http://gateway_upstream;
+        }
+
+        location /docs/ {
+            proxy_pass http://gateway_upstream;
+        }
+
+        location /actuator/ {
+            proxy_pass http://gateway_upstream;
+        }
+
+        location /core/ {
+            proxy_pass http://core_upstream/;
+        }
+
+        location /checkit/ {
+            proxy_pass http://checkit_upstream/;
+        }
+
+        location / {
+            proxy_pass http://shell_upstream/;
+        }
+    }

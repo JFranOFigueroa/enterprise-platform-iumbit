@@ -1,0 +1,20 @@
+{{- if and .Values.backendCheckit.enabled .Values.backendCheckit.evidence.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "checkit-evidences") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "checkit-evidences") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.backendCheckit.evidence.persistence.storageClassName }}
+  storageClassName: {{ .Values.backendCheckit.evidence.persistence.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.backendCheckit.evidence.persistence.size }}
+{{- end }}

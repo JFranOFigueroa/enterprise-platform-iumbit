@@ -1,15 +1,16 @@
-{{- if .Values.ingress.enabled -}}
+{{- if .Values.ingress.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "iumbit.fullname" . }}-ingress
+  namespace: {{ .Release.Namespace }}
   labels:
     {{- include "iumbit.labels" . | nindent 4 }}
   annotations:
-    argocd.argoproj.io/sync-wave: "2"
-{{- if .Values.ingress.annotations }}
-{{ toYaml .Values.ingress.annotations | indent 4 }}
-{{- end }}
+    argocd.argoproj.io/sync-wave: "7"
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   {{- if .Values.ingress.tls }}
@@ -32,9 +33,9 @@ spec:
             pathType: {{ .pathType }}
             backend:
               service:
-                name: {{ include "iumbit.fullname" $ }}-{{ .serviceName }}
+                name: {{ include "iumbit.componentName" (dict "root" $ "component" "edge") }}
                 port:
-                  number: {{ .servicePort }}
+                  number: {{ $.Values.edgeProxy.port }}
           {{- end }}
     {{- end }}
 {{- end }}

@@ -5,7 +5,7 @@ metadata:
   name: {{ include "iumbit.fullname" . }}-limits
   namespace: {{ .Release.Namespace }}
   labels:
-    app.kubernetes.io/part-of: enterprise-apps
+    app.kubernetes.io/part-of: {{ .Values.global.partOf | default "enterprise-apps" }}
     app.kubernetes.io/name: {{ include "iumbit.name" . }}
     platform.enterprise/managed-by: app-repo
   annotations:

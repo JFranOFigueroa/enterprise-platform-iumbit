@@ -1,0 +1,77 @@
+{{- range $name, $cfg := .Values.liquibase }}
+{{- if $cfg.enabled }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" $ "component" (printf "liquibase-%s" $name)) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" $ "component" (printf "liquibase-%s" $name)) | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: Force=true
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        {{- include "iumbit.componentSelectorLabels" (dict "root" $ "component" (printf "liquibase-%s" $name)) | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-for-postgres
+          image: "{{ $.Values.postgresql.image.repository }}:{{ $.Values.postgresql.image.tag }}"
+          imagePullPolicy: {{ $.Values.postgresql.image.pullPolicy }}
+          env:
+            - name: POSTGRES_HOST
+              value: {{ include "iumbit.componentName" (dict "root" $ "component" "postgres") | quote }}
+            - name: POSTGRES_PORT
+              value: {{ $.Values.postgresql.service.port | quote }}
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "iumbit.secretName" $ }}
+                  key: DB_USERNAME
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              attempts=0
+              until pg_isready -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d postgres; do
+                attempts=$((attempts + 1))
+                if [ "$attempts" -ge 90 ]; then
+                  echo "PostgreSQL did not become ready in time" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+      containers:
+        - name: liquibase
+          image: "{{ $cfg.image.repository }}:{{ $cfg.image.tag }}"
+          imagePullPolicy: {{ $cfg.image.pullPolicy }}
+          args:
+            - update
+          env:
+            - name: LIQUIBASE_COMMAND_URL
+              value: {{ printf "jdbc:postgresql://%s:%v/%s" (include "iumbit.componentName" (dict "root" $ "component" "postgres")) $.Values.postgresql.service.port $cfg.database | quote }}
+            - name: LIQUIBASE_COMMAND_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "iumbit.secretName" $ }}
+                  key: DB_USERNAME
+            - name: LIQUIBASE_COMMAND_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "iumbit.secretName" $ }}
+                  key: DB_PASSWORD
+            - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
+              value: {{ $cfg.changelogFile | quote }}
+            - name: LIQUIBASE_SEARCH_PATH
+              value: {{ $cfg.searchPath | quote }}
+          resources:
+            {{- toYaml $cfg.resources | nindent 12 }}
+{{- end }}
+{{- end }}

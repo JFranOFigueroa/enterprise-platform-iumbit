@@ -1,111 +1,19 @@
 global:
   environment: dev
-postgresql:
-  auth:
-    postgresPassword: postgres
-  primary:
-    persistence:
-      size: 10Gi
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        cpu: 500m
-        memory: 512Mi
-backend:
-  replicas: 1
-  hpa:
-    enabled: false
-  resources:
-    requests:
-      cpu: 250m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
-frontend:
-  replicas: 1
-  vueAppApiUrl: /api/v1/
-  vueCliTest: 'true'
-  vueAppGoogleClientId: CHANGE_ME
-  vueAppMicrosoftClientId: CHANGE_ME
-  vueAppMicrosoftTenantId: common
-  hpa:
-    enabled: false
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 250m
-      memory: 128Mi
-secrets:
-  dbUsername: postgres
-  dbPassword: postgres
-  jwtSecretKey: CHANGE_ME
-  googleClientId: CHANGE_ME
-  googleClientSecret: CHANGE_ME
-  microsoftClientId: CHANGE_ME
-  microsoftTenantId: CHANGE_ME
-  mailUsername: CHANGE_ME
-  mailPassword: CHANGE_ME
-config:
-  serverPort: '8080'
-  dbUrl: jdbc:postgresql://iumbit-postgresql:5432/iumbit
-  checkitFrontRegisterView: http://192.168.0.101:8080/register
-ingress:
-  hosts:
-  - host: iumbit-dev.local
-    paths:
-    - path: /
-      pathType: Prefix
-      serviceName: frontend
-      servicePort: 8080
-    - path: /api
-      pathType: Prefix
-      serviceName: backend
-      servicePort: 8080
-  - host: localhost
-    paths:
-    - path: /
-      pathType: Prefix
-      serviceName: frontend
-      servicePort: 8080
-    - path: /api
-      pathType: Prefix
-      serviceName: backend
-      servicePort: 8080
-  - host: attribute-inch-had-appropriate.trycloudflare.com
-    paths:
-    - path: /
-      pathType: Prefix
-      serviceName: frontend
-      servicePort: 8080
-    - path: /api
-      pathType: Prefix
-      serviceName: backend
-      servicePort: 8080
-liquibase:
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 100m
-      memory: 128Mi
+
 namespace:
   create: true
   name: apps-iumbit-dev
+
 quota:
   enabled: true
   hard:
-    requests.cpu: '2'
-    requests.memory: 4Gi
-    limits.cpu: '3'
-    limits.memory: 6Gi
-    pods: '20'
-    persistentvolumeclaims: '4'
+    requests.cpu: "6"
+    requests.memory: 12Gi
+    limits.cpu: "10"
+    limits.memory: 20Gi
+    pods: "50"
+    persistentvolumeclaims: "10"
   limitRange:
     enabled: true
     defaultRequest:
@@ -115,5 +23,60 @@ quota:
       cpu: 500m
       memory: 512Mi
     max:
-      cpu: '2'
-      memory: 4Gi
+      cpu: "4"
+      memory: 8Gi
+
+postgresql:
+  persistence:
+    size: 10Gi
+    storageClassName: local-path
+
+kafka:
+  persistence:
+    size: 5Gi
+    storageClassName: local-path
+
+backendCheckit:
+  evidence:
+    persistence:
+      size: 5Gi
+      storageClassName: local-path
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+  hosts:
+    - host: iumbit-dev.local
+      paths:
+        - path: /
+          pathType: Prefix
+    - host: localhost
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+secrets:
+  sealed: false
+  dbUsername: postgres
+  dbPassword: postgres
+  jwtSecretKey: dev-only-jwt-secret-key-change-me-32
+  internalApiKey: dev-only-internal-api-key-change-me
+  terminalSecretKey: dev-only-terminal-secret-change-me
+  googleClientId: ""
+  googleClientSecret: ""
+  microsoftClientId: ""
+  microsoftTenantId: common
+  mailUsername: ""
+  mailPassword: ""
+
+config:
+  frontendUrl: http://iumbit-dev.local
+  corsAllowedOrigins: http://iumbit-dev.local,http://localhost
+  checkitFrontRegisterView: http://iumbit-dev.local/register
+  frontend:
+    viteApiBaseUrl: http://iumbit-dev.local/api/v1
+    viteMfCoreUrl: http://iumbit-dev.local/core/assets/remoteEntry.js
+    viteMfCheckitUrl: http://iumbit-dev.local/checkit/assets/remoteEntry.js

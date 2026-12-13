@@ -1,0 +1,244 @@
+{{- if .Values.iamAuth.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "iam-auth") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "iam-auth") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: {{ .Values.iamAuth.replicas }}
+  selector:
+    matchLabels:
+      {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "iam-auth") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "iam-auth") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: iam-auth
+          image: "{{ .Values.iamAuth.image.repository }}:{{ .Values.iamAuth.image.tag }}"
+          imagePullPolicy: {{ .Values.iamAuth.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.iamAuth.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "iumbit.configName" (dict "root" . "component" "iam-auth") }}
+            - secretRef:
+                name: {{ include "iumbit.secretName" . }}
+          resources:
+            {{- toYaml .Values.iamAuth.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: {{ .Values.iamAuth.probes.startup.failureThreshold }}
+            periodSeconds: {{ .Values.iamAuth.probes.startup.periodSeconds }}
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.iamAuth.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.iamAuth.probes.readiness.failureThreshold }}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.iamAuth.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.iamAuth.probes.liveness.failureThreshold }}
+            timeoutSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "iam-auth") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "iam-auth") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "iam-auth") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.iamAuth.port }}
+      targetPort: http
+{{- end }}
+{{- if .Values.backendCore.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "backend-core") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-core") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: {{ .Values.backendCore.replicas }}
+  selector:
+    matchLabels:
+      {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-core") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-core") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: backend-core
+          image: "{{ .Values.backendCore.image.repository }}:{{ .Values.backendCore.image.tag }}"
+          imagePullPolicy: {{ .Values.backendCore.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backendCore.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "iumbit.configName" (dict "root" . "component" "backend-core") }}
+            - secretRef:
+                name: {{ include "iumbit.secretName" . }}
+          resources:
+            {{- toYaml .Values.backendCore.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: {{ .Values.backendCore.probes.startup.failureThreshold }}
+            periodSeconds: {{ .Values.backendCore.probes.startup.periodSeconds }}
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.backendCore.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.backendCore.probes.readiness.failureThreshold }}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.backendCore.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.backendCore.probes.liveness.failureThreshold }}
+            timeoutSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "backend-core") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-core") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-core") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.backendCore.port }}
+      targetPort: http
+{{- end }}
+{{- if .Values.backendCheckit.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "backend-checkit") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-checkit") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: {{ .Values.backendCheckit.replicas }}
+  selector:
+    matchLabels:
+      {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-checkit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-checkit") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: backend-checkit
+          image: "{{ .Values.backendCheckit.image.repository }}:{{ .Values.backendCheckit.image.tag }}"
+          imagePullPolicy: {{ .Values.backendCheckit.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backendCheckit.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "iumbit.configName" (dict "root" . "component" "backend-checkit") }}
+            - secretRef:
+                name: {{ include "iumbit.secretName" . }}
+          volumeMounts:
+            - name: evidences
+              mountPath: {{ .Values.backendCheckit.evidence.mountPath }}
+          resources:
+            {{- toYaml .Values.backendCheckit.resources | nindent 12 }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: {{ .Values.backendCheckit.probes.startup.failureThreshold }}
+            periodSeconds: {{ .Values.backendCheckit.probes.startup.periodSeconds }}
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.backendCheckit.probes.readiness.periodSeconds }}
+            failureThreshold: {{ .Values.backendCheckit.probes.readiness.failureThreshold }}
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            periodSeconds: {{ .Values.backendCheckit.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.backendCheckit.probes.liveness.failureThreshold }}
+            timeoutSeconds: 5
+      volumes:
+        - name: evidences
+          {{- if .Values.backendCheckit.evidence.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "iumbit.componentName" (dict "root" . "component" "checkit-evidences") }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "iumbit.componentName" (dict "root" . "component" "backend-checkit") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "iumbit.componentLabels" (dict "root" . "component" "backend-checkit") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "backend-checkit") | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.backendCheckit.port }}
+      targetPort: http
+{{- end }}
