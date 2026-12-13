@@ -66,32 +66,23 @@ spec:
           resources:
             {{- toYaml .Values.kafka.resources | nindent 12 }}
           startupProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092
+            tcpSocket:
+              port: broker
             failureThreshold: {{ .Values.kafka.probes.startup.failureThreshold }}
             periodSeconds: {{ .Values.kafka.probes.startup.periodSeconds }}
-            timeoutSeconds: 10
+            timeoutSeconds: 5
           readinessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092
+            tcpSocket:
+              port: broker
             periodSeconds: {{ .Values.kafka.probes.readiness.periodSeconds }}
             failureThreshold: {{ .Values.kafka.probes.readiness.failureThreshold }}
-            timeoutSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092
+            tcpSocket:
+              port: broker
             periodSeconds: {{ .Values.kafka.probes.liveness.periodSeconds }}
             failureThreshold: {{ .Values.kafka.probes.liveness.failureThreshold }}
-            timeoutSeconds: 10
+            timeoutSeconds: 5
       {{- if not .Values.kafka.persistence.enabled }}
       volumes:
         - name: data
