@@ -28,6 +28,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     {{- include "iumbit.componentSelectorLabels" (dict "root" . "component" "kafka") | nindent 4 }}
   ports:
