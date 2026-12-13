@@ -37,6 +37,11 @@ spec:
       destination:
         server: "{{ .server }}"
         namespace: 'apps-iumbit-{{ if eq .name "production" }}prod{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
+      ignoreDifferences:
+        - group: apps
+          kind: StatefulSet
+          jsonPointers:
+            - /spec/volumeClaimTemplates
       syncPolicy:
         retry:
           limit: 10
