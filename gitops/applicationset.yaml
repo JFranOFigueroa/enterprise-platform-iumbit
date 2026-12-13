@@ -3,7 +3,7 @@ kind: ApplicationSet
 metadata:
   labels:
     app.kubernetes.io/part-of: enterprise-apps
-  name: iumbit
+  name: iumbit-dev
   namespace: gitops
 spec:
   goTemplate: true
@@ -14,15 +14,6 @@ spec:
           - env: dev
             revision: dev
             namespace: apps-iumbit-dev
-            automated: true
-          - env: qa
-            revision: qa
-            namespace: apps-iumbit-qa
-            automated: false
-          - env: prod
-            revision: main
-            namespace: apps-iumbit-prod
-            automated: false
   template:
     metadata:
       name: "iumbit-{{ .env }}"
@@ -48,11 +39,64 @@ spec:
         server: https://kubernetes.default.svc
         namespace: "{{ .namespace }}"
       syncPolicy:
-        {{- if .automated }}
         automated:
           prune: true
           selfHeal: true
-        {{- end }}
+        retry:
+          limit: 10
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 10m
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - TimeoutSeconds=900
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  labels:
+    app.kubernetes.io/part-of: enterprise-apps
+  name: iumbit-qa-prod
+  namespace: gitops
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: qa
+            revision: qa
+            namespace: apps-iumbit-qa
+          - env: prod
+            revision: main
+            namespace: apps-iumbit-prod
+  template:
+    metadata:
+      name: "iumbit-{{ .env }}"
+      labels:
+        app.kubernetes.io/part-of: enterprise-apps
+        app.kubernetes.io/name: iumbit
+        app.kubernetes.io/component: application
+        platform.enterprise/environment: "{{ .env }}"
+    spec:
+      project: enterprise-apps
+      sources:
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+          targetRevision: "{{ .revision }}"
+          ref: values
+        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
+          targetRevision: "{{ .revision }}"
+          path: chart
+          helm:
+            releaseName: iumbit
+            valueFiles:
+              - $values/environments/{{ .env }}/values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
         retry:
           limit: 10
           backoff:
