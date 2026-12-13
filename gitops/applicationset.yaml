@@ -3,99 +3,40 @@ kind: ApplicationSet
 metadata:
   labels:
     app.kubernetes.io/part-of: enterprise-apps
-  name: iumbit-dev
+  name: iumbit
   namespace: gitops
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
   generators:
-    - list:
-        elements:
-          - env: dev
-            revision: dev
-            namespace: apps-iumbit-dev
+    - clusters:
+        selector:
+          matchLabels:
+            argocd.argoproj.io/secret-type: cluster
   template:
     metadata:
-      name: "iumbit-{{ .env }}"
+      name: 'iumbit-{{ if eq .name "production" }}prod{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
       labels:
         app.kubernetes.io/part-of: enterprise-apps
         app.kubernetes.io/name: iumbit
         app.kubernetes.io/component: application
-        platform.enterprise/environment: "{{ .env }}"
+        platform.enterprise/environment: '{{ if eq .name "production" }}prod{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
     spec:
       project: enterprise-apps
       sources:
         - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: "{{ .revision }}"
+          targetRevision: '{{ if eq .name "production" }}main{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
           ref: values
         - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: "{{ .revision }}"
+          targetRevision: '{{ if eq .name "production" }}main{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
           path: chart
           helm:
             releaseName: iumbit
             valueFiles:
-              - $values/environments/{{ .env }}/values.yaml
+              - '$values/environments/{{ if eq .name "production" }}prod{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}/values.yaml'
       destination:
-        server: https://kubernetes.default.svc
-        namespace: "{{ .namespace }}"
-      syncPolicy:
-        automated:
-          prune: true
-          selfHeal: true
-        retry:
-          limit: 10
-          backoff:
-            duration: 5s
-            factor: 2
-            maxDuration: 10m
-        syncOptions:
-          - CreateNamespace=true
-          - ServerSideApply=true
-          - TimeoutSeconds=900
----
-apiVersion: argoproj.io/v1alpha1
-kind: ApplicationSet
-metadata:
-  labels:
-    app.kubernetes.io/part-of: enterprise-apps
-  name: iumbit-qa-prod
-  namespace: gitops
-spec:
-  goTemplate: true
-  goTemplateOptions: ["missingkey=error"]
-  generators:
-    - list:
-        elements:
-          - env: qa
-            revision: qa
-            namespace: apps-iumbit-qa
-          - env: prod
-            revision: main
-            namespace: apps-iumbit-prod
-  template:
-    metadata:
-      name: "iumbit-{{ .env }}"
-      labels:
-        app.kubernetes.io/part-of: enterprise-apps
-        app.kubernetes.io/name: iumbit
-        app.kubernetes.io/component: application
-        platform.enterprise/environment: "{{ .env }}"
-    spec:
-      project: enterprise-apps
-      sources:
-        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: "{{ .revision }}"
-          ref: values
-        - repoURL: https://github.com/JFranOFigueroa/enterprise-platform-iumbit.git
-          targetRevision: "{{ .revision }}"
-          path: chart
-          helm:
-            releaseName: iumbit
-            valueFiles:
-              - $values/environments/{{ .env }}/values.yaml
-      destination:
-        server: https://kubernetes.default.svc
-        namespace: "{{ .namespace }}"
+        server: "{{ .server }}"
+        namespace: 'apps-iumbit-{{ if eq .name "production" }}prod{{ else if eq .name "qa" }}qa{{ else }}dev{{ end }}'
       syncPolicy:
         retry:
           limit: 10
